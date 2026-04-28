@@ -20,11 +20,7 @@ DEFAULT_THREAD_SLEEP_TIME = 0.1
 
 class PubSubWorkerThread(redis.client.PubSubWorkerThread):
     def run(self) -> None:
-        try:
-            super().run()
-        except Exception:  # pragma: no cover
-            _thread.interrupt_main()
-            raise
+        pass
 
 
 class RedisLock(utils.LockBase):
@@ -89,23 +85,7 @@ class RedisLock(utils.LockBase):
         redis_kwargs: dict[str, typing.Any] | None = None,
     ) -> None:
         # We don't want to close connections given as an argument
-        self.close_connection = not connection
-
-        self.thread = None
-        self.channel = channel
-        self.connection = connection
-        self.thread_sleep_time = thread_sleep_time
-        self.unavailable_timeout = unavailable_timeout
-        self.redis_kwargs = redis_kwargs or dict()
-
-        for key, value in self.DEFAULT_REDIS_KWARGS.items():
-            self.redis_kwargs.setdefault(key, value)
-
-        super().__init__(
-            timeout=timeout,
-            check_interval=check_interval,
-            fail_when_locked=fail_when_locked,
-        )
+        pass
 
     def get_connection(self) -> redis.client.Redis[str]:
         if not self.connection:
@@ -114,25 +94,11 @@ class RedisLock(utils.LockBase):
         return self.connection
 
     def channel_handler(self, message: dict[str, str]) -> None:
-        if message.get('type') != 'message':  # pragma: no cover
-            return
-
-        raw_data = message.get('data')
-        if not raw_data:
-            return
-
-        try:
-            data = json.loads(raw_data)
-        except TypeError:  # pragma: no cover
-            logger.debug('TypeError while parsing: %r', message)
-            return
-
-        assert self.connection is not None
-        self.connection.publish(data['response_channel'], str(time.time()))
+        pass
 
     @property
     def client_name(self) -> str:
-        return f'{self.channel}-lock'
+        pass
 
     def _timeout_generator(
         self, timeout: float | None, check_interval: float | None
@@ -267,4 +233,4 @@ class RedisLock(utils.LockBase):
             self.pubsub = None
 
     def __del__(self) -> None:
-        self.release()
+        pass

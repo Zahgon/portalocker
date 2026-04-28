@@ -15,13 +15,7 @@ class BaseLockException(Exception):  # noqa: N818
         fh: typing.Union[types.IO, None, int, types.HasFileno] = None,
         **kwargs: typing.Any,
     ) -> None:
-        self.fh = fh
-        self.strerror = (
-            str(args[1])
-            if len(args) > 1 and isinstance(args[1], str)
-            else None
-        )
-        Exception.__init__(self, *args)
+        pass
 
 
 class LockException(BaseLockException):

@@ -83,32 +83,7 @@ def open_atomic(
     >>> assert path_filename.exists()
     >>> path_filename.unlink()
     """
-    # `pathlib.Path` cast in case `path` is a `str`
-    path: pathlib.Path
-    if isinstance(filename, pathlib.Path):
-        path = filename
-    else:
-        path = pathlib.Path(filename)
-
-    assert not path.exists(), f'{path!r} exists'
-
-    # Create the parent directory if it doesn't exist
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    with tempfile.NamedTemporaryFile(
-        mode=(binary and 'wb') or 'w',
-        dir=str(path.parent),
-        delete=False,
-    ) as temp_fh:
-        yield temp_fh
-        temp_fh.flush()
-        os.fsync(temp_fh.fileno())
-
-    try:
-        os.rename(temp_fh.name, path)
-    finally:
-        with contextlib.suppress(Exception):
-            os.remove(temp_fh.name)
+    pass
 
 
 class LockBase(abc.ABC):  # pragma: no cover
@@ -164,7 +139,7 @@ class LockBase(abc.ABC):  # pragma: no cover
     def release(self) -> None: ...
 
     def __enter__(self) -> typing.IO[typing.AnyStr]:
-        return self.acquire()
+        pass
 
     def __exit__(
         self,
@@ -172,16 +147,14 @@ class LockBase(abc.ABC):  # pragma: no cover
         exc_value: BaseException | None,
         traceback: typing.Any,  # Should be typing.TracebackType
     ) -> bool | None:
-        self.release()
-        return None
+        pass
 
     def __delete__(self, instance: LockBase) -> None:
-        instance.release()
+        pass
 
     # Ensure cleanup on garbage collection as tests rely on this behaviour
     def __del__(self) -> None:  # pragma: no cover - best effort cleanup
-        with contextlib.suppress(Exception):
-            self.release()
+        pass
 
 
 class Lock(LockBase):
@@ -225,27 +198,7 @@ class Lock(LockBase):
         flags: constants.LockFlags = LOCK_METHOD,
         **file_open_kwargs: typing.Any,
     ) -> None:
-        if 'w' in mode:
-            truncate = True
-            mode = typing.cast(Mode, mode.replace('w', 'a'))
-        else:
-            truncate = False
-
-        if timeout is None:
-            timeout = DEFAULT_TIMEOUT
-        elif not (flags & constants.LockFlags.NON_BLOCKING):
-            warnings.warn(
-                'timeout has no effect in blocking mode',
-                stacklevel=1,
-            )
-
-        self.fh = None
-        self.filename = str(filename)
-        self.mode = mode
-        self.truncate = truncate
-        self.flags = flags
-        self.file_open_kwargs = file_open_kwargs
-        super().__init__(timeout, check_interval, fail_when_locked)
+        pass
 
     def acquire(
         self,
@@ -319,7 +272,7 @@ class Lock(LockBase):
         return typing.cast(typing.IO[typing.AnyStr], fh)
 
     def __enter__(self) -> typing.IO[typing.AnyStr]:
-        return self.acquire()
+        pass
 
     def release(self) -> None:
         """Releases the currently locked file handle"""
@@ -429,27 +382,7 @@ class TemporaryFileLock(Lock):
         fail_when_locked: bool = True,
         flags: constants.LockFlags = LOCK_METHOD,
     ) -> None:
-        super().__init__(
-            filename=filename,
-            mode='w',
-            timeout=timeout,
-            check_interval=check_interval,
-            fail_when_locked=fail_when_locked,
-            flags=flags,
-        )
-        # Avoid keeping a strong reference to self, otherwise GC can't
-        # collect and tests expecting deletion won't pass.
-        wr = weakref.ref(self)
-
-        def _finalize_release(
-            ref: weakref.ReferenceType[TemporaryFileLock] = wr,  # type: ignore[arg-type]
-        ) -> None:  # pragma: no cover - best effort
-            obj = ref()
-            if obj is not None:
-                with contextlib.suppress(Exception):
-                    obj.release()
-
-        atexit.register(_finalize_release)
+        pass
 
     def release(self) -> None:  # pragma: no cover - platform-specific cleanup
         """Release the file lock and remove the temporary file."""
@@ -563,15 +496,7 @@ class PidFileLock(TemporaryFileLock):
 
     def read_pid(self) -> int | None:
         """Read the PID from the lock file if it exists and is readable"""
-        try:
-            if os.path.exists(self.filename):
-                with open(self.filename) as f:
-                    content = f.read().strip()
-                    if content:
-                        return int(content)
-        except (ValueError, OSError):
-            pass
-        return None
+        pass
 
     def __enter__(self) -> int | None:  # type: ignore[override]
         """
@@ -579,13 +504,7 @@ class PidFileLock(TemporaryFileLock):
         - None if we successfully acquired the lock
         - PID (int) if another process holds the lock
         """
-        try:
-            self.acquire()
-        except exceptions.AlreadyLocked:
-            # Another process holds the lock, try to read its PID
-            return self.read_pid()
-
-        return None  # We successfully acquired the lock
+        pass
 
     def __exit__(
         self,
@@ -593,10 +512,7 @@ class PidFileLock(TemporaryFileLock):
         exc_value: BaseException | None,
         traceback: typing.Any,
     ) -> bool | None:
-        if self._acquired_lock:  # pragma: no branch - trivial guard
-            self.release()
-            self._acquired_lock = False
-        return None
+        pass
 
     def release(self) -> None:
         """Release the sidecar lock and remove the PID file."""
@@ -641,32 +557,13 @@ class BoundedSemaphore(LockBase):
         check_interval: float | None = DEFAULT_CHECK_INTERVAL,
         fail_when_locked: bool | None = True,
     ) -> None:
-        self.maximum = maximum
-        self.name = name
-        self.filename_pattern = filename_pattern
-        self.directory = directory
-        self.lock: Lock | None = None
-        super().__init__(
-            timeout=timeout,
-            check_interval=check_interval,
-            fail_when_locked=fail_when_locked,
-        )
-
-        if not name or name == 'bounded_semaphore':
-            warnings.warn(
-                '`BoundedSemaphore` without an explicit `name` '
-                'argument is deprecated, use NamedBoundedSemaphore',
-                DeprecationWarning,
-                stacklevel=1,
-            )
+        pass
 
     def get_filenames(self) -> typing.Sequence[pathlib.Path]:
         return [self.get_filename(n) for n in range(self.maximum)]
 
     def get_random_filenames(self) -> typing.Sequence[pathlib.Path]:
-        filenames = list(self.get_filenames())
-        random.shuffle(filenames)
-        return filenames
+        pass
 
     def get_filename(self, number: int) -> pathlib.Path:
         return pathlib.Path(self.directory) / self.filename_pattern.format(
@@ -754,14 +651,4 @@ class NamedBoundedSemaphore(BoundedSemaphore):
         check_interval: float | None = DEFAULT_CHECK_INTERVAL,
         fail_when_locked: bool | None = True,
     ) -> None:
-        if name is None:
-            name = f'bounded_semaphore.{random.randint(0, 1000000):d}'
-        super().__init__(
-            maximum,
-            name,
-            filename_pattern,
-            directory,
-            timeout,
-            check_interval,
-            fail_when_locked,
-        )
+        pass

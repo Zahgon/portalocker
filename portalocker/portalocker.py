@@ -105,14 +105,7 @@ if os.name == 'nt':  # pragma: not-posix
         _lock_bytes_low: int = -0x10000
 
         def __init__(self) -> None:
-            try:
-                import pywintypes
-            except ImportError as e:
-                raise ImportError(
-                    'pywintypes is required for Win32Locker but not '
-                    'found. Please install pywin32.'
-                ) from e
-            self._overlapped = pywintypes.OVERLAPPED()
+            pass
 
         def _get_os_handle(self, fd: int) -> int:
             try:
@@ -188,19 +181,7 @@ if os.name == 'nt':  # pragma: not-posix
         _msvcrt_lock_length: int = 0x10000
 
         def __init__(self) -> None:
-            self._win32_locker = Win32Locker()
-            try:
-                import msvcrt
-            except ImportError as e:
-                raise ImportError(
-                    'msvcrt is required for MsvcrtLocker but not found.'
-                ) from e
-
-            attrs = ['LK_LOCK', 'LK_RLCK', 'LK_NBLCK', 'LK_UNLCK', 'LK_NBRLCK']
-            defaults = [0, 1, 2, 3, 2]  # LK_NBRLCK often same as LK_NBLCK (2)
-            for attr, default_val in zip(attrs, defaults):
-                if not hasattr(msvcrt, attr):
-                    setattr(msvcrt, attr, default_val)
+            pass
 
         def lock(self, file_obj: types.FileArgument, flags: LockFlags) -> None:
             import msvcrt
